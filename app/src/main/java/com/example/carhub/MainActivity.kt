@@ -2,7 +2,6 @@ package com.example.carhub
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -24,9 +23,6 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.OndemandVideo
 import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -35,15 +31,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.media3.common.Player
-import androidx.media3.session.MediaController
-import androidx.media3.session.SessionToken
 import com.example.carhub.video.VideoRequests
-import com.google.common.util.concurrent.MoreExecutors
 
 class MainActivity : ComponentActivity() {
 
-    private var controller by mutableStateOf<MediaController?>(null)
     private var tab by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,15 +54,13 @@ class MainActivity : ComponentActivity() {
                     bottomBar = {
                         NavigationBar {
                             NavigationBarItem(tab == 0, { tab = 0 }, { Icon(Icons.Default.OndemandVideo, null) }, label = { Text("YouTube") })
-                            NavigationBarItem(tab == 1, { tab = 1 }, { Icon(Icons.Default.Radio, null) }, label = { Text("Radio") })
-                            NavigationBarItem(tab == 2, { tab = 2 }, { Icon(Icons.Default.Apps, null) }, label = { Text("Apps") })
+                            NavigationBarItem(tab == 1, { tab = 1 }, { Icon(Icons.Default.Apps, null) }, label = { Text("Apps") })
                         }
                     }
                 ) { pad ->
                     Box(Modifier.padding(pad).fillMaxSize()) {
                         when (tab) {
                             0 -> YouTubeTab()
-                            1 -> RadioTab(controller)
                             else -> AppsTab()
                         }
                     }
@@ -103,16 +92,7 @@ class MainActivity : ComponentActivity() {
         Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
     }
 
-    override fun onStart() {
-        super.onStart()
-        val token = SessionToken(this, ComponentName(this, CarMediaService::class.java))
-        val future = MediaController.Builder(this, token).buildAsync()
-        future.addListener({ controller = future.get() }, MoreExecutors.directExecutor())
-    }
-
     override fun onStop() {
-        controller?.release()
-        controller = null
         CookieManager.getInstance().flush()
         super.onStop()
     }
@@ -159,54 +139,6 @@ private fun YouTubeTab() {
             text = { Text("Play on car") },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
         )
-    }
-}
-
-@Composable
-private fun RadioTab(controller: MediaController?) {
-    var nowPlaying by remember { mutableStateOf<String?>(null) }
-    var isPlaying by remember { mutableStateOf(false) }
-
-    DisposableEffect(controller) {
-        val listener = object : Player.Listener {
-            override fun onEvents(player: Player, events: Player.Events) {
-                isPlaying = player.isPlaying
-                nowPlaying = player.mediaMetadata.title?.toString()
-            }
-        }
-        controller?.addListener(listener)
-        onDispose { controller?.removeListener(listener) }
-    }
-
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item {
-            Text("Car Hub radio", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("Also plays in Android Auto (as Car Hub) while driving.", style = MaterialTheme.typography.bodySmall)
-        }
-        if (nowPlaying != null) item {
-            Card(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Now playing: $nowPlaying", Modifier.weight(1f))
-                    IconButton(onClick = { controller?.let { if (it.isPlaying) it.pause() else it.play() } }) {
-                        Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, null)
-                    }
-                }
-            }
-        }
-        items(MediaCatalog.allTracks) { track ->
-            ListItem(
-                headlineContent = { Text(track.title) },
-                supportingContent = { Text(track.artist) },
-                leadingContent = { Icon(Icons.Default.Radio, null) },
-                modifier = Modifier.clickable {
-                    controller?.run {
-                        setMediaItem(MediaCatalog.playable(track))
-                        prepare()
-                        play()
-                    }
-                }
-            )
-        }
     }
 }
 
