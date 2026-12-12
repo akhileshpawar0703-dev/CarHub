@@ -9,14 +9,26 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.carhub"
+        applicationId = "com.akhilesh.carhub"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 7
+        versionName = "1.7"
+    }
+
+    signingConfigs {
+        create("carhub") {
+            storeFile = file("carhub.jks")
+            storePassword = "carhub123"
+            keyAlias = "carhub"
+            keyPassword = "carhub123"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("carhub")
+        }
         release {
             isMinifyEnabled = false
         }
