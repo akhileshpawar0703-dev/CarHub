@@ -34,6 +34,7 @@ dependencies {
     implementation("androidx.car.app:app:1.4.0")
     implementation("androidx.car.app:app-projected:1.4.0")
     implementation("androidx.lifecycle:lifecycle-common:2.8.7")
+    implementation("com.google.guava:guava:33.3.1-android")
 
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
