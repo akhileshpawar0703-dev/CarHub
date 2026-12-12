@@ -2,6 +2,9 @@ package com.example.carhub
 
 import android.Manifest
 import android.content.ComponentName
+import android.content.Intent
+import android.widget.Toast
+import com.example.carhub.video.VideoRequests
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -34,15 +37,36 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
-                .launch(Manifest.permission.POST_NOTIFICATIONS)
+        val perms = buildList {
+            add(Manifest.permission.ACCESS_FINE_LOCATION)
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
+            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
         }
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
+            .launch(perms.toTypedArray())
+        handleShare(intent)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Surface(Modifier.fillMaxSize()) { HubScreen(controller) }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleShare(intent)
+    }
+
+    /** YouTube app → Share → Car Hub sends the video to the car screen. */
+    private fun handleShare(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND) return
+        val url = VideoRequests.extractYouTubeUrl(intent.getStringExtra(Intent.EXTRA_TEXT))
+        if (url == null) {
+            Toast.makeText(this, "That isn't a YouTube link", Toast.LENGTH_SHORT).show()
+            return
+        }
+        VideoRequests.send(url)
+        Toast.makeText(this, "Sent to Car Hub Video on the car screen", Toast.LENGTH_LONG).show()
     }
 
     override fun onStart() {
@@ -83,7 +107,7 @@ private fun HubScreen(controller: MediaController?) {
         item {
             Text("Car Hub", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(
-                "Radio below also appears in Android Auto. Video apps only play in the car while parked.",
+                "Radio appears in Android Auto as Car Hub. YouTube appears as Car Hub Video and plays only while parked. Tip: in YouTube, tap Share → Car Hub to send a video to the car.",
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(Modifier.height(12.dp))
